@@ -1,276 +1,273 @@
-"use client";
-
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-/**state */
-import React, { useState, useMemo } from "react";
-
-/** api */
-import { fetchUserList } from "@/api/User/fetchUserList";
-import PersonalInformation from "../user/_components/Modal/PersonalInformation";
-import ModuleAccess from "../user/_components/Modal/ModuleAccess";
-import CreateUser from "../user/_components/Modal/CreateUser";
-import AddLaborOfComputation from "../labor_of_computation/_compoments/Modal/AddLaborOfComputation";
-import AddCashRequest from "./_components/Modal/AddCashRequest";
-import Link from "next/link";
+import { useState } from "react";
 import {
   fetchCashRequest,
   RequisitionCash,
 } from "@/api/cash-request/fetchCashRequest";
-import EditCashRequest from "./_components/Modal/EditCashRequest";
-import { DeleteCash, deleteCashRequest } from "@/api/cash-request/deleteCash";
-import { FaTrash } from "react-icons/fa6";
-
-/** components */
-
-// import PersonalInformation from "../Modal/PersonalInformation";
+import { deleteCashRequest } from "@/api/cash-request/deleteCash";
+// import AddCashRequest from "./_components/Modal/AddCashRequest";
+import SearchInput from "./_components/Search/SearchInput";
+import CashReqTable from "./_components/Table/CashReqTable";
+import LoadingPage from "@/components/Loading/LoadingPage";
+import Link from "next/link";
+import ServerError from "@/components/Error/ServerError";
+import { useRouter } from "next/navigation";
 
 export default function CashRequest() {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const rowsPerPage = 10;
-
-  const { isLoading, error, data } = useQuery<RequisitionCash[]>({
+  const [showSuccess, setShowSuccess] = useState(false);
+  // const [isLoading, setIsLoading] = useState(false);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+  const router = useRouter();
+  const [isDeleting, setIsDeleting] = useState(false);
+  // const [showSuccess, setShowSuccess] = useState(false);
+  const queryClient = useQueryClient();
+  const handleViewClick = (id: string) => {
+    setLoadingId(id);
+    setTimeout(() => router.push(`/erp-v2/cash-request/edit-cash/${id}`), 300);
+  };
+  const {
+    data: datas = [],
+    isLoading: loading,
+    error,
+  } = useQuery<RequisitionCash[]>({
     queryKey: ["cash"],
     queryFn: fetchCashRequest,
   });
 
-  const filteredData = useMemo(() => {
-    if (!data) return [];
+  const filteredData = datas.filter((data) =>
+    Object.values(data).some(
+      (val) =>
+        typeof val == "string" &&
+        val.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+  );
 
-    return data.filter((user) => {
-      const serialNumber = user.serial_no ? user.serial_no.toLowerCase() : "";
-      const instructions = user.special_instructions
-        ? user.special_instructions.toLowerCase()
-        : "";
-      return (
-        serialNumber.includes(searchTerm.toLowerCase()) ||
-        instructions.includes(searchTerm.toLowerCase())
-      );
-    });
-  }, [searchTerm, data]);
-
-  const queryClient = useQueryClient();
-  const totalPages = Math.ceil((filteredData?.length || 0) / rowsPerPage);
-
-  const indexOfLastRow = currentPage * rowsPerPage;
-  const indexOfFirstRow = indexOfLastRow - rowsPerPage;
-  const currentRows = filteredData?.slice(indexOfFirstRow, indexOfLastRow);
-
-  const handlePrev = () => {
-    if (currentPage > 1) setCurrentPage(currentPage - 1);
+  // const handleDelete = (id: number | string) => {
+  //   if (confirm("Are you sure you want to delete this cash request?")) {
+  //     deleteCash(id as number);
+  //   }
+  // };
+  const handleDelete = (id: number | string) => {
+    deleteCash(id as number);
   };
 
-  const handleNext = () => {
-    if (currentPage < totalPages) setCurrentPage(currentPage + 1);
-  };
-
-  function setShowRegisterModal(arg0: boolean): void {
-    throw new Error("Function not implemented.");
-  }
-
+  // const { mutate: deleteCash } = useMutation({
+  //   mutationFn: deleteCashRequest,
+  //   onSuccess: () => {
+  //     queryClient.invalidateQueries({ queryKey: ["cash"] });
+  //     setShowSuccess(true);
+  //     setTimeout(() => setShowSuccess(false), 3000);
+  //   },
+  //   onError: (err) => {
+  //     console.error("Failed to delete:", err);
+  //   },
+  // });
+  // const { mutate: deleteCash } = useMutation({
+  //   mutationFn: (id: number) => deleteCashRequest(id),
+  //   // onMutate: () => {
+  //   //   setIsLoading(true);
+  //   // },
+  //   onSuccess: () => {
+  //     console.log("Deleted successfully");
+  //     queryClient.invalidateQueries({ queryKey: ["cash"] });
+  //     setShowSuccess(true);
+  //     setTimeout(() => setShowSuccess(false), 3000);
+  //     setIsLoading(false);
+  //   },
+  //   onError: (error) => {
+  //     console.error("Error deleting cash:", error);
+  //     setIsLoading(false);
+  //   },
+  // });
   const { mutate: deleteCash } = useMutation({
     mutationFn: (id: number) => deleteCashRequest(id),
+    onMutate: () => {
+      setIsDeleting(true); // Show spinner + "Deleting..."
+      setShowSuccess(true); // Show alert
+    },
     onSuccess: () => {
       console.log("Deleted successfully");
       queryClient.invalidateQueries({ queryKey: ["cash"] });
+
+      setIsDeleting(false); // Switch from spinner to success message
+
+      // Hide success alert after 3 seconds
+      setTimeout(() => {
+        setShowSuccess(false);
+      }, 3000);
     },
     onError: (error) => {
       console.error("Error deleting cash:", error);
+      setIsDeleting(false);
+      setShowSuccess(false);
     },
   });
 
-  if (isLoading) {
-    return (
-      <div className="flex justify-center ">
-        <table className="table table-xs table-zebra w-full">
-          <tbody>
-            {[...Array(5)].map((_, index) => (
-              <tr
-                key={index}
-                className={index % 2 === 0 ? "bg-gray-100" : "bg-white"}
-              >
-                <td className="text-xs">
-                  <div className="skeleton w-16 h-4 bg-gray-300 rounded"></div>
-                </td>
-                <td className="text-xs">
-                  <div className="skeleton w-24 h-4 bg-gray-300 rounded"></div>
-                </td>
-                <td className="text-xs">
-                  <div className="skeleton w-20 h-4 bg-gray-300 rounded"></div>
-                </td>
-                <td className="text-xs">
-                  <div className="skeleton w-24 h-4 bg-gray-300 rounded"></div>
-                </td>
-                <td className="text-xs">
-                  <div className="skeleton w-20 h-4 bg-gray-300 rounded"></div>
-                </td>
-                <td className="text-xs">
-                  <div className="skeleton w-16 h-4 bg-gray-300 rounded"></div>
-                </td>
-                <td className="text-xs">
-                  <div className="skeleton w-24 h-4 bg-gray-300 rounded"></div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
-  }
-
-  if (error instanceof Error)
-    return <div>An error has occurred: {error.message}</div>;
+  if (loading) return <LoadingPage />;
+  // if (error instanceof Error) return <div>Error: {error.message}</div>;
+  if (error instanceof Error) return <ServerError />;
 
   return (
-    <div className="overflow-x-auto ">
-      <div className="flex items-center justify-between mb-4 gap-4 ">
-        <label className="relative w-full max-w-sm">
-          {/* Search Input */}
-          <input
-            type="search"
-            className="w-full py-2 pl-10 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-500"
-            placeholder="Search"
-            value={searchTerm}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              setCurrentPage(1);
-            }}
-          />
-
-          {/* Search Icon (left) */}
-          <svg
-            className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 pointer-events-none"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-          >
-            <g
-              strokeLinejoin="round"
-              strokeLinecap="round"
-              strokeWidth="2.5"
-              fill="none"
-              stroke="currentColor"
-            >
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.3-4.3" />
-            </g>
-          </svg>
-
-          {searchTerm && (
-            <button
-              type="button"
-              onClick={() => setSearchTerm("")}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
-            >
-              ×
-            </button>
-          )}
-        </label>
-
-        <div className="flex items-center gap-4">
-          <Link href="/erp-v2/cash-request/requisition-list">
-            <button className="btn btn-info">Selection Config</button>
-          </Link>
-          <AddCashRequest />
+    <div className="overflow-x-auto">
+      {/* {showSuccess && (
+        <div
+          className={`alert alert-success transition-opacity duration-500
+         
+           mb-2 fixed top-5 right-5 shadow-lg z-50 w-fit`}
+        >
+          Cash request successfully deleted.
         </div>
+      )} */}
+
+      {/* {showSuccess && (
+        <div
+          role="alert"
+          className={`alert alert-success transition-opacity duration-500
+             mb-2 fixed top-5 right-5 shadow-lg z-50 w-fit`}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="h-6 w-6 shrink-0 stroke-current"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+          </svg>
+          <span> Cash request successfully deleted.</span>
+        </div>
+      )} */}
+      {showSuccess && (
+        <div
+          role="alert"
+          className="alert alert-success transition-opacity duration-500 mb-2 fixed top-5 right-5 shadow-lg z-50 w-fit flex items-center gap-2"
+        >
+          {isDeleting ? (
+            <>
+              <span className="loading loading-spinner loading-sm"></span>
+              <span>Deleting...</span>
+            </>
+          ) : (
+            <>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                className="h-6 w-6 shrink-0 stroke-current"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+              <span>Cash request successfully deleted.</span>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* {showSuccess && (
+        <div
+          role="alert"
+          className={`alert alert-success transition-opacity duration-500 ${
+            isLoading ? "opacity-100" : "opacity-100"
+          } mb-2 fixed top-5 right-5 shadow-lg z-50 w-fit`}
+        >
+          {isLoading ? (
+            <span className="loading loading-spinner loading-sm"></span>
+          ) : (
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-6 w-6 shrink-0 stroke-current"
+              fill="none"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+          )}
+          <span>{isLoading ? "Deleting..." : "Deleted successfully!"}</span>
+        </div>
+      )} */}
+
+      <div className="flex flex-col md:flex-row justify-start items-center gap-2 mb-2">
+        {/* Left: Search */}
+        <div className="w-full md:w-auto">
+          <SearchInput
+            searchTerm={searchTerm}
+            setSearchTerm={setSearchTerm}
+            setCurrentPage={setCurrentPage}
+          />
+        </div>
+        <div className="flex gap-2">
+          <Link href="/erp-v2/cash-request/requisition-list">
+            <button className="btn bg-blue-700  text-white uppercase whitespace-nowrap">
+              Selection Config
+            </button>
+          </Link>
+          <Link href="/erp-v2/cash-request/add-cash-request">
+            <button className="btn bg-blue-500  text-white uppercase whitespace-nowrap">
+              Add Cash
+            </button>
+          </Link>
+        </div>
+
+        {/* Center: Title */}
+        <h1 className="text-xl ml-50 md:text-2xl font-semibold text-gray-800 dark:text-white text-center uppercase tracking-wide">
+          Cash Requests
+        </h1>
+
+        {/* Right: Buttons */}
+        {/* <div className="flex gap-2">
+          <Link href="/erp-v2/cash-request/requisition-list">
+            <button className="btn bg-white text-black border border-black uppercase whitespace-nowrap">
+              Selection Config
+            </button>
+          </Link>
+          <Link href="/erp-v2/cash-request/add-cash-request">
+            <button className="btn bg-white text-black border border-black uppercase whitespace-nowrap">
+              Add Cash
+            </button>
+          </Link>
+        </div> */}
       </div>
 
-      {/* <h1 className="text-2xl font-semibold mb-4"> */}
-      <h1 className="text-2xl font-semibold text-gray-800 mb-4 uppercase tracking-wide dark:text-white">
+      {/* <h1 className="text-2xl font-semibold text-gray-800 mb-1 uppercase tracking-wide dark:text-white">
         Cash Requests
-      </h1>
-      <div className="overflow-auto rounded-lg shadow-sm border border-gray-700 dark:bg-gray-dark">
-        <table className="table table-xs w-full border-t   rounded-lg shadow-lg ">
-          <thead className="bg-gray-700 text-white">
-            <tr className="text-white-600 text-sm font-medium">
-              <th className="px-4 py-2">Serial #</th>
-              <th className="px-4 py-2">Instruction</th>
-              <th className="px-4 py-2">Total</th>
-              <th className="px-4 py-2">Requested by</th>
-              <th className="px-4 py-2">Date Requested</th>
-              <th className="px-4 py-2">Status</th>
-              <th className="px-4 py-2">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredData?.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="text-center text-gray-500 py-4">
-                  No records found
-                </td>
-              </tr>
-            ) : (
-              currentRows?.map((user, index) => (
-                <tr
-                  key={user.id}
-                  className={`transition-colors duration-300 ease-in-out
-    ${
-      index % 2 === 0
-        ? "bg-gray-50 dark:bg-gray-800"
-        : "bg-white dark:bg-gray-900"
-    }
-    text-gray-800 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700`}
-                >
-                  <td className="text-xs ">{user.serial_no}</td>
-                  <td className="text-xs">{user.special_instructions}</td>
-                  <td className="text-xs">{user.grand_total}</td>
-                  <td className="text-xs">{user.requested_by}</td>
-                  <td className="text-xs">{user.date_requested}</td>
-                  <td className="text-xs">
-                    <span
-                      className={`${
-                        user.status
-                          ? "bg-green-500 text-white"
-                          : "bg-red-500 text-white"
-                      } py-1 px-3 rounded-full`}
-                    >
-                      {user.status ? "Approved" : "Pending"}
-                    </span>
-                  </td>
-                  <td className="text-xs flex gap-2">
-                    {/* <PersonalInformation id={user.id} /> */}
-                    <EditCashRequest id={user.id} />
-                    <button
-                      className="flex items-center gap-1 bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-md text-xs shadow transition duration-200"
-                      onClick={() => {
-                        if (
-                          confirm(
-                            "Are you sure you want to delete this cash request?"
-                          )
-                        ) {
-                          deleteCash(user.id);
-                        }
-                      }}
-                    >
-                      <FaTrash /> Delete
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+      </h1> */}
+      {/* <p>asd2</p> */}
+      <div className="flex items-start gap-2 mb-4 text-gray-500">
+        <span className="font-semibold dark:text-white">NOTE:</span>
+        <p className="text-gray-500 break-all dark:text-white">
+          LoreLoremLoremLoremLoremLoreLoreLoremLoremLoremLoremLoremLoremLoremLoremLoremLoremLoremLoremLoremLoremLoremLoremLoremLoremmLoremLoremLoremLoLoreLoremLoremLoremLoremLoremLoremLoremLoremLoremLoremLoremLoremLoremLoremLoremLoremLoremLoremremLoremLoremLoremLoremLoremLoremLoremLoremLorem...
+        </p>
       </div>
-      <div className="flex justify-end items-center gap-3 mt-6 text-sm">
-        <button
-          onClick={handlePrev}
-          disabled={currentPage === 1}
-          className="px-4 py-2 bg-gray-700 text-white rounded-md disabled:bg-gray-500 hover:bg-maroon-800 transition"
-        >
-          Previous
-        </button>
-        <span className="text-gray-700">
-          Page {currentPage} of {totalPages}
-        </span>
-        <button
-          onClick={handleNext}
-          disabled={currentPage === totalPages}
-          className="px-4 py-2 bg-gray-700 text-white rounded-md disabled:bg-gray-500 hover:bg-maroon-800 transition"
-        >
-          Next
-        </button>
-      </div>
+      <CashReqTable
+        onViewClick={handleViewClick}
+        loadingId={loadingId}
+        data={filteredData}
+        currentPage={currentPage}
+        rowsPerPage={rowsPerPage}
+        handleDelete={handleDelete}
+        handlePrev={() => currentPage > 1 && setCurrentPage((p) => p - 1)}
+        handleNext={() =>
+          currentPage < Math.ceil(filteredData.length / rowsPerPage) &&
+          setCurrentPage((p) => p + 1)
+        }
+      />
     </div>
   );
 }

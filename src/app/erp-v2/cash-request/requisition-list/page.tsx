@@ -21,15 +21,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Field, Form, Formik } from "formik";
 import Link from "next/link";
 import AddItem from "../../cheque-request/_components/Modal/AddItem";
-import { IoMdArrowBack } from "react-icons/io";
+// import { IoMdArrowBack } from "react-icons/io";
 
-interface PageProps {}
-
-function Page(props: PageProps) {
+function Page() {
   const queryClient = useQueryClient();
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedItem, setSelectedItem] = useState<any | null>(null);
-  const [selectedLocation, setSelectedLocation] = useState<any | null>(null);
+  // const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
+  const [selectedLocation, setSelectedLocation] = useState<Location | null>(
+    null
+  );
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -38,9 +38,18 @@ function Page(props: PageProps) {
   const [currentPageUnits, setCurrentPageUnits] = useState(1);
   const rowsPerPage = 10;
 
+  interface Location {
+    id: number;
+    unit_of_measurement: string;
+  }
+  interface InventoryItem {
+    id: number;
+    item: string;
+  }
+
   const {
     isLoading: isItemsLoading,
-    error: itemsError,
+    // error: itemsError,
     data: itemsData,
   } = useQuery({
     queryKey: ["items"],
@@ -49,7 +58,7 @@ function Page(props: PageProps) {
 
   const {
     isLoading: isUnitsLoading,
-    error: UnitsError,
+    // error: UnitsError,
     data: unitsData,
   } = useQuery({
     queryKey: ["units"],
@@ -136,11 +145,12 @@ function Page(props: PageProps) {
   });
 
   return (
-    <div className="p-4 sm:ml-64">
+    <div className="p-4">
       <div className="ml-auto">
         <Link href="/erp-v2/cash-request">
-          <button className="btn btn-info">
-            <IoMdArrowBack />
+          <button className="btn uppercase text-black">
+            {/* // className="btn bg-white mb-2 text-black border border-black uppercase"> */}
+            {/* <IoMdArrowBack /> */}
             Back to Cash Request
           </button>
         </Link>
@@ -148,7 +158,7 @@ function Page(props: PageProps) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Item Table */}
-        <div className="p-4 rounded-lg shadow-md bg-gray-600">
+        <div className="p-4">
           <AddItem />
           {isItemsLoading ? (
             <div>Loading items...</div>
@@ -158,7 +168,7 @@ function Page(props: PageProps) {
                 {/* Search Input */}
                 <input
                   type="search"
-                  className="text-white w-full py-2 pl-10 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-500"
+                  className="text-black placeholder-gray-500 bg-white w-full py-2 pl-10 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-500"
                   placeholder="Search item"
                   value={searchTerm}
                   onChange={(e) => {
@@ -186,20 +196,27 @@ function Page(props: PageProps) {
                   </g>
                 </svg>
               </label>
-              <table className="min-w-full table-auto border-collapse">
-                <thead>
-                  <tr className="text-blue-500">
-                    <th className="p-2 text-left">Item</th>
-                    <th className="p-2 text-left">Actions</th>
+              <table className="table-xs  w-full  rounded-lg shadow-lg">
+                <thead className="bg-white text-black  border-b-gray-400">
+                  <tr className="text-sm font-medium text-center uppercase">
+                    <th className="p-2 text-center uppercase">Item</th>
+                    <th className="p-2 text-center uppercase">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {currentItemsRows?.map((item) => (
-                    <tr key={item.id} className="border-b text-white">
-                      <td className="p-2">{item.item}</td>
-                      <td className="p-2">
+                  {currentItemsRows?.map((item, index) => (
+                    <tr
+                      key={item.id}
+                      className={`transition-colors duration-300 ease-in-out ${
+                        index % 2 === 0
+                          ? "bg-gray-50 dark:bg-gray-800"
+                          : "bg-white dark:bg-gray-900"
+                      } text-gray-800 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700`}
+                    >
+                      <td className="p-2 text-center">{item.item}</td>
+                      <td className="text-xs flex gap-2 justify-center">
                         <button
-                          className="btn btn-primary mr-2"
+                          className="text-blue-600 hover:cursor-pointer hover:underline hover:text-blue-700 text-xs uppercase font-medium dark:text-white"
                           onClick={() => {
                             setSelectedItem(item);
                             setIsItemModalOpen(true);
@@ -208,7 +225,7 @@ function Page(props: PageProps) {
                           Edit
                         </button>
                         <button
-                          className="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-md"
+                          className="hover:underline hover:cursor-pointer flex items-center gap-1   text-red-700 px-3 py-1.5  text-xs  transition duration-200 uppercase dark:text-white"
                           onClick={() => {
                             const confirmDelete = window.confirm(
                               "Are you sure you want to delete this item?"
@@ -231,7 +248,7 @@ function Page(props: PageProps) {
                 >
                   Previous
                 </button>
-                <span className="text-xs mr-2">
+                <span className="text-xs mr-2 dark:text-white">
                   Page {currentPageItems} of {totalPagesItems}
                 </span>
                 <button
@@ -247,7 +264,7 @@ function Page(props: PageProps) {
         </div>
 
         {/* Location Table */}
-        <div className="bg-gray-600 p-4 rounded-lg shadow-md">
+        <div className="p-4 rounded-lg ">
           <AddUnit />
           {isUnitsLoading ? (
             <div>Loading locations...</div>
@@ -257,8 +274,8 @@ function Page(props: PageProps) {
                 {/* Search Input */}
                 <input
                   type="search"
-                  className="text-white w-full py-2 pl-10 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-500"
-                  placeholder="Search location"
+                  className="text-black placeholder-gray-500 bg-white w-full py-2 pl-10 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-gray-500"
+                  placeholder="Search unit"
                   value={searchTermLocation}
                   onChange={(e) => {
                     setSearchTermLocation(e.target.value);
@@ -286,20 +303,30 @@ function Page(props: PageProps) {
                   </g>
                 </svg>
               </label>
-              <table className="min-w-full table-auto border-collapse">
-                <thead>
-                  <tr className="text-blue-500">
-                    <th className="p-2 text-left">Location</th>
-                    <th className="p-2 text-left">Actions</th>
+              <table className="table-xs  w-full  rounded-lg shadow-lg">
+                <thead className="bg-white text-black  border-b-gray-400">
+                  <tr className="text-sm font-medium text-center uppercase">
+                    <th className="p-2 text-center uppercase">Location</th>
+                    <th className="p-2 text-center uppercase">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {currentUnitsRows?.map((location) => (
-                    <tr key={location.id} className="border-b text-white">
-                      <td className="p-2">{location.unit_of_measurement}</td>
-                      <td className="p-2">
+                  {currentUnitsRows?.map((location, index) => (
+                    <tr
+                      key={location.id}
+                      className={`transition-colors duration-300 ease-in-out ${
+                        index % 2 === 0
+                          ? "bg-gray-50 dark:bg-gray-800"
+                          : "bg-white dark:bg-gray-900"
+                      } text-gray-800 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700`}
+                    >
+                      <td className="p-2 text-center uppercase">
+                        {location.unit_of_measurement}
+                      </td>
+                      <td className="text-xs flex gap-2 justify-center">
                         <button
-                          className="btn btn-primary mr-2"
+                          className="text-blue-800 hover:cursor-pointer hover:underline hover:text-blue-700 text-xs uppercase font-medium dark:text-white"
+                          // className="hover:underline hover:cursor-pointer flex items-center gap-2   text-blue-800  px-4 py-2 transition duration-200 uppercase"
                           onClick={() => {
                             setSelectedLocation(location);
                             setIsLocationModalOpen(true);
@@ -308,7 +335,7 @@ function Page(props: PageProps) {
                           Edit
                         </button>
                         <button
-                          className="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-md"
+                          className="hover:underline hover:cursor-pointer flex items-center gap-1   text-red-700 px-3 py-1.5  text-xs  transition duration-200 uppercase dark:text-white"
                           onClick={() => {
                             const confirmDelete = window.confirm(
                               "Are you sure you want to delete this location?"
@@ -332,7 +359,7 @@ function Page(props: PageProps) {
                 >
                   Previous
                 </button>
-                <span className="text-xs mr-2">
+                <span className="text-xs mr-2 dark:text-white">
                   Page {currentPageUnits} of {totalPagesUnits}
                 </span>
                 <button
@@ -351,8 +378,10 @@ function Page(props: PageProps) {
       {/* Modal for editing items */}
       {isItemModalOpen && selectedItem && (
         <div className="fixed inset-0 flex justify-center items-center ">
-          <div className="bg-white p-8 rounded-lg shadow-md">
-            <h3 className="text-xl font-semibold mb-4">Edit Item</h3>
+          <div className="bg-white dark:bg-gray-800 text-black dark:text-white p-6 rounded-lg shadow-xl w-full max-w-md relative">
+            <h3 className="text-xl font-semibold mb-4 text-center">
+              Edit Item
+            </h3>
             <Formik
               initialValues={{
                 item: selectedItem.item || "",
@@ -370,20 +399,35 @@ function Page(props: PageProps) {
                     type="text"
                     id="item"
                     name="item"
-                    className="input input-bordered w-full"
+                    className="bg-gray-50 border border-gray-300 text-gray-900 rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
                   />
                 </div>
 
-                <div className="flex justify-between">
+                {/* <div className="flex justify-between">
                   <button
                     type="button"
-                    className="btn btn-secondary"
+                    className="btn btn-secondary mr-1"
                     onClick={() => setIsItemModalOpen(false)}
                   >
                     Close
                   </button>
                   <button type="submit" className="btn btn-primary">
                     Save Changes
+                  </button>
+                </div> */}
+                <div className="flex justify-end mt-2">
+                  <button
+                    type="button"
+                    className="btn uppercase mr-2 bg-gray-300 hover:bg-gray-400 text-black px-4 py-2 rounded"
+                    onClick={() => setIsItemModalOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn uppercase bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded"
+                  >
+                    save
                   </button>
                 </div>
               </Form>
@@ -395,8 +439,10 @@ function Page(props: PageProps) {
       {/* Modal for editing locations */}
       {isLocationModalOpen && selectedLocation && (
         <div className="fixed inset-0 flex justify-center items-center ">
-          <div className="bg-white p-8 rounded-lg shadow-md">
-            <h3 className="text-xl font-semibold mb-4">Edit Location</h3>
+          <div className="bg-white dark:bg-gray-800 text-black dark:text-white p-6 rounded-lg shadow-xl w-full max-w-md relative">
+            <h3 className="text-xl font-semibold mb-4 text-center">
+              Edit Location
+            </h3>
             <Formik
               initialValues={{
                 unit_of_measurement: selectedLocation.unit_of_measurement || "",
@@ -420,20 +466,35 @@ function Page(props: PageProps) {
                     type="text"
                     id="unit_of_measurement"
                     name="unit_of_measurement"
-                    className="input input-bordered w-full"
+                    className="bg-gray-50 border border-gray-300 text-gray-900 rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
                   />
                 </div>
 
-                <div className="flex justify-between">
+                {/* <div className="flex justify-between">
                   <button
                     type="button"
-                    className="btn btn-secondary"
+                    className="btn btn-secondary mr-1"
                     onClick={() => setIsLocationModalOpen(false)}
                   >
                     Close
                   </button>
                   <button type="submit" className="btn btn-primary">
                     Save Changes
+                  </button>
+                </div> */}
+                <div className="flex justify-end mt-2">
+                  <button
+                    type="button"
+                    className="btn uppercase mr-2 bg-gray-300 hover:bg-gray-400 text-black px-4 py-2 rounded"
+                    onClick={() => setIsLocationModalOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn uppercase bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded"
+                  >
+                    save
                   </button>
                 </div>
               </Form>

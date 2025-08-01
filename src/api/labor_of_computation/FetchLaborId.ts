@@ -1,15 +1,16 @@
 /** server actions */
-import { getCookies } from "@/server/getToken";
+// import { getCookies } from "@/server/getToken";
+import { api } from "../api";
 
 
 
 
 interface RoughingItems{
-    id: number,
-    manpower: string,
-    no_of_days: string,
+    // id: number,
+    manpower: number,
+    no_of_days: number,
     total: string,
-    per_unit_cost: string,
+    per_unit_cost: number,
     order: number,
     item: string,
     ratio: string,
@@ -21,11 +22,11 @@ interface RoughingItems{
 
 
 interface SubRoughingHeadersItem{
-     id: number,
-    manpower: string,
-    no_of_days: string,
+    //  id: number,
+    manpower: number,
+    no_of_days: number,
     total: string,
-    per_unit_cost: string,
+    per_unit_cost: number,
     order: number,
     item: string,
     ratio: string,
@@ -35,17 +36,17 @@ interface SubRoughingHeadersItem{
 
 }
 interface RoughingSubHeaders{
-    id: number,
-    items: SubRoughingHeadersItem,
+    // id: number,
+    items: SubRoughingHeadersItem[],
     sub_header: string,
 
 }
 
 
 interface Roughing{
-    id: number,
-    items: RoughingItems,
-    sub_headers: RoughingSubHeaders,
+    // id: number,
+    items: RoughingItems[],
+    sub_headers: RoughingSubHeaders[],
     items_sub_total: string,
     sub_headers_total: string,
     total: string,
@@ -53,62 +54,63 @@ interface Roughing{
 
    
 }
-interface WiringInsItem{
-    id: number,
-     manpower: string,
-    no_of_days: string,
-    total: string,
-    per_unit_cost: string,
-    order: number,
-    item: string,
-    ratio: string,
-    unit: string,
-    quantity: number,
-    labor_cost: number,
-    
+// src/types/labor.ts
+
+export interface WiringInsItem {
+  manpower: number;
+  no_of_days: number;
+  total: string;
+  per_unit_cost: number;
+  order: number;
+  item: string;
+  ratio: string;
+  unit: string;
+  quantity: number;
+  labor_cost: number;
 }
-interface WiringInsHeadersItem{
-     id: number,
-    manpower: string,
-    no_of_days: string,
-    total: string,
-    per_unit_cost: string,
-    order: number,
-    item: string,
-    ratio: string,
-    unit: string,
-    quantity: number,
-    labor_cost: number,
 
+export interface WiringInsHeadersItem {
+  // manpower: number;
+  // no_of_days: number;
+  // total: string;
+  // per_unit_cost: number;
+  // order: number;
+  // item: string;
+  // ratio: string;
+  // unit: string;
+  // quantity: number;
+  // labor_cost: number;
+   items: SubRoughingHeadersItem[],
+    sub_header: string,
 }
-interface WiringIns{
-    id: number,
-    items: WiringInsItem,
-    sub_headers: WiringInsHeadersItem,
-    item_sub_total: string,
-    sub_headers_total: string,
-    header: string,
 
-
-
+export interface WiringIns {
+  items: WiringInsItem[];
+  sub_headers: WiringInsHeadersItem[];
+  item_sub_total: string;
+  sub_headers_total: string;
+  header: string;
 }
+
 
 
 
 interface DeviceHeadersItem{
-     id: number,
-    items: DeviceItem,
-    items_sub_total: string,
+    //  id: number,
+    // items: DeviceItem,
+    // items_sub_total: string,
+    // sub_header: string,
+     items: SubRoughingHeadersItem[],
     sub_header: string,
     
 
 }
 interface DeviceItem{
-    id: number,
-    manpower: string,
-    no_of_days: string,
+    // id: number,
+    manpower: number,
+    no_of_days: number,
     total: string,
-    per_unit_cost: string,
+    per_unit_cost: number,
     order: number,
     item: string,
     ratio: string,
@@ -117,19 +119,19 @@ interface DeviceItem{
     labor_cost: number,
 }
 interface DeviceInstall{
-    id: number,
-    items: DeviceItem,
-    sub_headers: DeviceHeadersItem,
+    // id: number,
+    items: DeviceItem[],
+    sub_headers: DeviceHeadersItem[],
     sub_headers_total: string,
     header: string,
 }
 
 interface ConfigurationItem{
-    id: number,
-    manpower: string,
-    no_of_days: string,
+    // id: number,
+    manpower: number,
+    no_of_days: number,
     total: string,
-    per_unit_cost: string,
+    per_unit_cost: number,
     order: number,
     item: string,
     ratio: string,
@@ -138,16 +140,18 @@ interface ConfigurationItem{
     labor_cost: number,
 }
 interface ConfigurationHeadersItem {
-  id: number;
-  items: ConfigurationItem;
-  items_sub_total: string;
-  sub_header: string;
+  // id: number;
+  // items: ConfigurationItem;
+  // items_sub_total: string;
+  // sub_header: string;
+     items: SubRoughingHeadersItem[],
+    sub_header: string,
 }
 
 interface ConfigurationInstall {
   id: number;
-  items: ConfigurationItem;
-  sub_headers: ConfigurationHeadersItem;
+  items: ConfigurationItem[];
+  sub_headers: ConfigurationHeadersItem[];
   sub_headers_total: string;
   header: string;
 }
@@ -158,11 +162,11 @@ interface ConfigurationInstall {
 
 
 interface TestingInstallItem{
-    id: number,
-    manpower: string,
-    no_of_days: string,
+    // id: number,
+    manpower: number,
+    no_of_days: number,
     total: string,
-    per_unit_cost: string,
+    per_unit_cost: number,
     order: number,
     item: string,
     ratio: string,
@@ -174,41 +178,43 @@ interface TestingInstallItem{
 
 
 
-interface TestingSubItem{
-       id: number,
-    manpower: string,
-    no_of_days: string,
-    total: string,
-    per_unit_cost: string,
-    order: number,
-    item: string,
-    ratio: string,
-    unit: string,
-    quantity: number,
-    labor_cost: number,
-}
+// interface TestingSubItem{
+//       //  id: number,
+//     manpower: number,
+//     no_of_days: number,
+//     total: string,
+//     per_unit_cost: number,
+//     order: number,
+//     item: string,
+//     ratio: string,
+//     unit: string,
+//     quantity: number,
+//     labor_cost: number,
+// }
 
 
 
 
 interface TestingHeadersItem {
-  id: number;
-  items: TestingSubItem;
-  items_sub_total: string;
-  sub_header: string;
+  // id: number;
+  // items: TestingSubItem;
+  // items_sub_total: string;
+  // sub_header: string;
+   items: SubRoughingHeadersItem[],
+    sub_header: string,
 }
 
 interface TestingInstall {
   id: number;
-  items: TestingInstallItem;
-  sub_headers: TestingHeadersItem;
+  items: TestingInstallItem[];
+  sub_headers: TestingHeadersItem[];
   sub_headers_total: string;
   header: string;
 }
-interface Bom{
-    id: number,
-    bom_no: string,
-}
+// interface Bom{
+//     // id: number,
+//     bom_no: string,
+// }
 
 export interface LaborId{
     id: number,
@@ -224,22 +230,39 @@ date_created: string,
    project_name: string,
    project_duration: string,
    system: string,
+  //  general_header: string;
+ 
 
 }
 
-export async function fetchlaborId(id: number): Promise<LaborId> {
-  const token = await getCookies("token");
-  const response = await fetch(
-    `http://192.168.0.249:8001/api/v1/labor_computations/${id}/`,
-    {
-      headers: {
-        Authorization: `Bearer ${token?.value}`,
-      },
-    }
-  );
-  if (!response.ok) {
-    throw new Error("Network response was not ok");
+
+export async function fetchlaborId(id: number | string): Promise<LaborId> {
+//   const token = await getCookies("token");
+//   const response = await fetch(
+//     `${process.env.baseUrl}/api/v1/labor_computations/${id}/`,
+//     {
+//       headers: {
+//         Authorization: `Bearer ${token?.value}`,
+//       },
+//     }
+//   );
+//   if (!response.ok) {
+//     throw new Error("Network response was not ok");
+//   }
+//   return response.json();
+// }
+
+
+try {
+    const response = await api.get<LaborId>(`/api/v1/labor_computations/${id}/`, {
+    //   headers: {
+    //     Authorization: `Bearer ${token?.value}`,
+    //   },
+    });
+
+    return response.data;
+  } catch (error) {
+    console.error(`Failed to fetch BOM with ID ${id}:`, error);
+    throw new Error("Failed to fetch BOM details.");
   }
-  return response.json();
 }
-

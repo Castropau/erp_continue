@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FaCirclePlus } from "react-icons/fa6";
+// import { FaCirclePlus } from "react-icons/fa6";
 import { Field, Form, Formik } from "formik";
 import { CreateItem } from "@/api/cheque-request/CreateItem";
 
@@ -24,20 +24,20 @@ export default function AddItem() {
 
   return (
     <>
-      <div className="flex justify-end mb-4">
+      <div className="flex justify-start mb-4">
         <button
-          className="btn btn-info"
+          className="btn bg-blue-500 text-white uppercase"
           onClick={() => setShowRegisterModal(true)}
         >
-          <FaCirclePlus className="w-6 h-6 btn-info" />
+          {/* <FaCirclePlus className="w-6 h-6 btn-info" /> */}
           Add item
         </button>
       </div>
       <div>
         {showRegisterModal && (
           <dialog open className="modal">
-            <div className="modal-box w-11/12 max-w-md rounded-lg shadow-lg bg-white p-6">
-              <h3 className="text-xl font-semibold text-center mb-4">
+            <div className="modal-box w-11/12 max-w-md rounded-lg shadow-lg bg-white p-6 dark:bg-gray-800">
+              <h3 className="text-xl font-semibold text-center mb-4 dark:text-white">
                 Enter Item
               </h3>
 
@@ -77,18 +77,24 @@ export default function AddItem() {
 
                   {/* Buttons */}
                   <div className="flex justify-end gap-4 mt-6">
-                    <button
+                    {/* <button
                       type="submit"
                       className="btn bg-blue-500 text-white px-6 py-2 rounded-md hover:bg-blue-600 transition-colors"
                     >
                       Submit
-                    </button>
+                    </button> */}
                     <button
                       type="button"
-                      className="btn bg-gray-200 text-gray-700 px-6 py-2 rounded-md hover:bg-gray-300 transition-colors"
+                      className="btn bg-gray-200 text-gray-700 px-6 py-2 rounded-md hover:bg-gray-300 transition-colors uppercase"
                       onClick={() => setShowRegisterModal(false)}
                     >
                       Close
+                    </button>
+                    <button
+                      type="submit"
+                      className="btn bg-blue-500 text-white px-6 py-2 rounded-md hover:bg-blue-600 transition-colors uppercase"
+                    >
+                      Submit
                     </button>
                   </div>
                 </Form>

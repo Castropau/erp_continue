@@ -2,25 +2,25 @@
 
 import React, { useState } from "react";
 import {
-  QueryClient,
+  // QueryClient,
   useMutation,
-  useQuery,
+  // useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
 
 /** components */
-import { FaCirclePlus } from "react-icons/fa6";
+// import { FaCirclePlus } from "react-icons/fa6";
 
 /** api */
-import { registerUser } from "@/api/User/registerUser";
+// import { registerUser } from "@/api/User/registerUser";
 
 /** interfaces */
-import { RegisterEmployee } from "@/interfaces/RegisterEmployee";
+// import { RegisterEmployee } from "@/interfaces/RegisterEmployee";
 import { Field, Form, Formik } from "formik";
-import { fetchDepartmentsList } from "@/api/User/fetchDepartmentList";
-import { fetchRoleList } from "@/api/User/fetchRoleList";
-import { CiCirclePlus } from "react-icons/ci";
-import { CreateLocation } from "@/api/inventory/CreateLocation";
+// import { fetchDepartmentsList } from "@/api/User/fetchDepartmentList";
+// import { fetchRoleList } from "@/api/User/fetchRoleList";
+// import { CiCirclePlus } from "react-icons/ci";
+// import { CreateLocation } from "@/api/inventory/CreateLocation";
 import { CreateUnits } from "@/api/cheque-request/CreateUnits";
 
 export default function AddUnit() {
@@ -39,7 +39,7 @@ export default function AddUnit() {
       queryClient.invalidateQueries({ queryKey: ["units"] });
       setShowRegisterModal(false);
     },
-    onError: (error: any) => {
+    onError: (error) => {
       console.error("Registration error:", error);
     },
   });
@@ -64,12 +64,12 @@ export default function AddUnit() {
 
   return (
     <>
-      <div className="flex justify-start mb-4">
+      <div className="flex justify-start mb-4 up">
         <button
-          className="btn btn-info"
+          className="btn bg-blue-500 text-white uppercase"
           onClick={() => setShowRegisterModal(true)}
         >
-          <FaCirclePlus className="w-6 h-6 btn-info" />
+          {/* <FaCirclePlus className="w-6 h-6 btn-info" /> */}
           Add Unit
         </button>
       </div>
@@ -77,8 +77,10 @@ export default function AddUnit() {
         {/* Registration Modal */}
         {showRegisterModal && (
           <dialog open className="modal">
-            <div className="modal-box w-11/12 max-w-md rounded-lg shadow-lg bg-white p-6">
-              <h3 className="text-xl font-semibold text-center mb-4">Unit</h3>
+            <div className="modal-box w-11/12 max-w-md rounded-lg shadow-lg bg-white p-6 dark:bg-gray-800">
+              <h3 className="text-xl font-semibold text-center mb-4 dark:text-white">
+                Unit
+              </h3>
 
               <Formik
                 initialValues={{
@@ -121,18 +123,24 @@ export default function AddUnit() {
 
                   {/* Buttons */}
                   <div className="flex justify-end gap-4 mt-6">
-                    <button
+                    {/* <button
                       type="submit"
                       className="btn bg-blue-500 text-white px-6 py-2 rounded-md hover:bg-blue-600 transition-colors"
                     >
                       Submit
-                    </button>
+                    </button> */}
                     <button
                       type="button"
-                      className="btn bg-gray-200 text-gray-700 px-6 py-2 rounded-md hover:bg-gray-300 transition-colors"
+                      className="btn bg-gray-200 text-gray-700 px-6 py-2 rounded-md hover:bg-gray-300 transition-colors uppercase"
                       onClick={() => setShowRegisterModal(false)}
                     >
                       Close
+                    </button>
+                    <button
+                      type="submit"
+                      className="btn bg-blue-500 text-white px-6 py-2 rounded-md hover:bg-blue-600 transition-colors uppercase"
+                    >
+                      Submit
                     </button>
                   </div>
                 </Form>

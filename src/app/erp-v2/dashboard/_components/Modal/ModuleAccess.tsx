@@ -1,16 +1,39 @@
 import React, { useState } from "react";
 import { Formik, Field, Form, ErrorMessage } from "formik";
 
-const validatedForm = (values: any) => {
-  const errors: any = {};
+interface FormValues {
+  fullName: string;
+  email: string;
+}
+
+interface FormErrors {
+  fullName?: string;
+  email?: string;
+}
+const validatedForm = (values: FormValues): FormErrors => {
+  const errors: FormErrors = {};
+
   if (!values.fullName) {
     errors.fullName = "Full Name is required";
   }
+
   if (!values.email) {
     errors.email = "Email is required";
   }
+
   return errors;
 };
+
+// const validatedForm = (values: any) => {
+//   const errors: any = {};
+//   if (!values.fullName) {
+//     errors.fullName = "Full Name is required";
+//   }
+//   if (!values.email) {
+//     errors.email = "Email is required";
+//   }
+//   return errors;
+// };
 
 function ModuleAccess() {
   const [showEditModal, setShowEditModal] = useState(false);

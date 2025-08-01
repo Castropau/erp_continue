@@ -1,5 +1,6 @@
 
-import { getCookies } from "@/server/getToken";
+// import { getCookies } from "@/server/getToken";
+import { api } from "../api";
 
 
 interface Photos{
@@ -7,21 +8,22 @@ interface Photos{
     photo: string,
 }
 
-interface TaskNotes{
-    id: number,
-    order: string,
-    description: string,
-}
+// interface TaskNotes{
+//     id: number,
+//     order: string,
+//     description: string,
+// }
 
 
-interface Notes{
-    id: number,
-    items:  TaskNotes[],
-    description: string,
-}
+// interface Notes{
+//     order: string;
+//     id: number,
+//     items:  TaskNotes[],
+//     description: string,
+// }
 
 interface Liquidation{
-    id: number,
+    // id: number,
     balance: string,
     date: string,
     particulars: string,
@@ -49,38 +51,63 @@ interface ReceivedBy{
     department: string,
     contact_number: string,
 }
+ interface TaskNoteItem {
+ 
+  order: number;
+  description: string;
+}
+
+ interface TaskNote {
+  
+  order: number;
+  description: string;
+  items: TaskNoteItem[];
+}
 export interface FetchLiqId {
-    id: number | string,
-    liquidation_no: string,
+    // liquidation_no: string;
+    // id: number | string,
+    // liquidation_no: string,
     date_created: string,
     photos: Photos,
-    task_notes: Notes[],
+  task_notes: TaskNote[]; // <-- Add this line
     liquidation_particulars: Liquidation[],
     created_by: string,
     remitted_by: RemmittedBy,
     received_by: ReceivedBy,
-    total: string,
+    // total: string,
     project_name: string,
     date: string,
     cash_requisition: string,
 }
 
-export async function fetchLiquidationDataById(id: number): Promise<FetchLiqId> {
-  const token = await getCookies("token");
-  const response = await fetch(
-    `http://192.168.0.249:8001/api/v1/liquidations/${id}/`,
-    {
-      headers: {
-        Authorization: `Bearer ${token?.value}`,
-      },
-    }
-  );
-  if (!response.ok) {
-    throw new Error("Network response was not ok");
-  }
-  return response.json();
-}
+export async function fetchLiquidationDataById(id: number | string): Promise<FetchLiqId> {
+//   const token = await getCookies("token");
+//   const response = await fetch(
+//     `${process.env.baseUrl}/api/v1/liquidations/${id}/`,
+//     {
+//       headers: {
+//         Authorization: `Bearer ${token?.value}`,
+//       },
+//     }
+//   );
+//   if (!response.ok) {
+//     throw new Error("Network response was not ok");
+//   }
+//   return response.json();
+// }
+try {
+    const response = await api.get<FetchLiqId>(`/api/v1/liquidations/${id}/`, {
+    //   headers: {
+    //     Authorization: `Bearer ${token?.value}`,
+    //   },
+    });
 
+    return response.data;
+  } catch (error) {
+    console.error(`Failed to fetch BOM with ID ${id}:`, error);
+    throw new Error("Failed to fetch BOM details.");
+  }
+}
 
 
 

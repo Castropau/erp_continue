@@ -1,46 +1,34 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
-import {
-  IoMdArrowBack,
-  IoMdCreate,
-  IoMdMore,
-  IoMdPrint,
-  IoMdCloseCircle,
-} from "react-icons/io";
 import Link from "next/link";
-
-import {
-  QueryClient,
-  useMutation,
-  useQueryClient,
-  useQuery,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { Field, Form, Formik } from "formik";
 import { ChequeId, fetchChequeById } from "@/api/cheque-request/fetchChequeId";
-
 import { fetchUserLists } from "@/api/cheque-request/fetchUsersCheque";
 import {
   fetchCashRequest,
   RequisitionCashOptions,
 } from "@/api/cheque-request/fetchCashRequest";
 import { ChequeUpdate, updateCheque } from "@/api/cheque-request/updateCheque";
+import LoadingSpinner from "@/components/Loading/LoadingSpinner";
+import NotFound from "@/components/Error/NotFound";
 
-interface PageProps {}
-
-function Detail(props: PageProps) {
+function Detail() {
   const [cheque, setCheque] = useState<ChequeId | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
-  const [rows, setRows] = useState<any[]>([]);
+  const [rows, setRows] = useState<Row[]>([]);
   const [selectedCashRecord, setSelectedCashRecord] =
     useState<RequisitionCashOptions | null>(null);
-  const [showEditModal, setShowEditModal] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
 
   const pathname = usePathname();
   const id = pathname?.split("/").pop();
   const queryClient = useQueryClient();
+
   useEffect(() => {
     if (id) {
       fetchChequeById(id as string)
@@ -48,70 +36,47 @@ function Detail(props: PageProps) {
           setCheque(data);
           setLoading(false);
         })
-        .catch((err) => {
-          setError("Error fetching cheque details.");
+        .catch(() => {
           setLoading(false);
         });
     }
   }, [id]);
-
-  const {
-    isLoading,
-    error: userError,
-    data,
-  } = useQuery({
+  console.log(selectedCashRecord);
+  const { data } = useQuery({
     queryKey: ["users"],
     queryFn: fetchUserLists,
   });
-
-  const { isLoading: isCashLoading, data: cashRecords } = useQuery({
+  const { data: cashRecords } = useQuery({
     queryKey: ["cashRecords"],
     queryFn: fetchCashRequest,
   });
 
-  // const { mutate: updatedCheque } = useMutation({
-  //   mutationFn: (data: UpdateCheque) => updateCheque(cheque!.id, data),
-  //   onSuccess: () => {
-  //     console.log("cheque updated successfully");
-  //     queryClient.invalidateQueries({ queryKey: ["cheque", id] });
-  //     queryClient.invalidateQueries({ queryKey: ["cheque"] });
-  //     setShowEditModal(false);
-  //   },
-  //   onError: (error) => {
-  //     console.error("Error updating cheque:", error);
-  //   },
-  // });
-
   const { mutate: updatedCheque } = useMutation({
     mutationFn: (data: ChequeUpdate) => updateCheque(cheque!.id, data),
     onSuccess: () => {
-      console.log("cheque updated successfully");
       queryClient.invalidateQueries({ queryKey: ["cheque", id] });
       queryClient.invalidateQueries({ queryKey: ["cheque"] });
-      setShowEditModal(false);
     },
-    onError: (error) => {
-      console.error("Error updating cheque:", error);
-    },
+    onError: (error) => console.error("Error updating cheque:", error),
   });
 
-  // const handleAddRow = (cashId: number) => {
-  //   const selectedCash = cashRecords?.find((cash) => cash.id === cashId);
-  //   if (selectedCash) {
-  //     setRows((prevRows) => [
-  //       ...prevRows,
-  //       {
-  //         id: selectedCash.id,
-  //         cash_record: selectedCash,
-  //       },
-  //     ]);
-  //   }
-  // };
+  interface Row {
+    id: number;
+    cash_requisition: number;
+    serial_no: string;
+    date_of_purchase: string;
+    // date_requested: string;
+    description: string;
+    amount: number;
+    // requested_by: string;
+    cheque_number: string;
+    remarks: string;
+  }
+
   const handleAddRow = (cashRequisitionId: number) => {
     const selectedCashRecord = cashRecords?.find(
-      (item: RequisitionCashOptions) => item.id === cashRequisitionId
+      (item) => item.id === cashRequisitionId
     );
-
     if (selectedCashRecord) {
       setRows((prevRows) => [
         ...prevRows,
@@ -122,39 +87,20 @@ function Detail(props: PageProps) {
           date_of_purchase: selectedCashRecord.date_requested,
           date_requested: selectedCashRecord.date_requested,
           description: selectedCashRecord.special_instructions,
-          amount: selectedCashRecord.grand_total,
+          amount: Number(selectedCashRecord.grand_total),
           requested_by: selectedCashRecord.requested_by,
           cheque_number: "",
           remarks: "",
-
-          // cheque_number: selectedCashRecord.serial_no,
-          // remarks: selectedCashRecord.special_instructions,
         },
       ]);
       setSelectedCashRecord(selectedCashRecord);
     }
   };
 
-  // const handleRemoveRow = (rowId: number) => {
-  //   setRows((prevRows) => prevRows.filter((row) => row.id !== rowId));
-  // };
-  // const handleRemoveRow = (rowId: number) => {
-  //   // Remove from the rows state
-  //   setRows((prevRows) => prevRows.filter((row) => row.id !== rowId));
-
-  //   // Optionally, you can also remove it from cheque.cheque_requisition_items (if needed)
-  //   setCheque((prevCheque) => ({
-  //     ...prevCheque,
-  //     cheque_requisition_items: prevCheque.cheque_requisition_items.filter(
-  //       (item) => item.id !== rowId
-  //     ),
-  //   }));
-  // };
   const handleRemoveRow = (rowId: number) => {
     setRows((prevRows) => prevRows.filter((row) => row.id !== rowId));
     setCheque((prevCheque) => {
       if (!prevCheque) return null;
-
       return {
         ...prevCheque,
         cheque_requisition_items: prevCheque.cheque_requisition_items.filter(
@@ -164,382 +110,283 @@ function Detail(props: PageProps) {
     });
   };
 
-  if (loading) return <div>Loading...</div>;
+  const userOptions = useMemo(() => {
+    return (
+      data?.map((user) => (
+        <option key={user.id} value={user.id}>
+          {user.full_name}
+        </option>
+      )) || []
+    );
+  }, [data]);
+
+  const cashRecordOptions = useMemo(() => {
+    return (
+      cashRecords?.map((cash) => (
+        <option key={cash.id} value={cash.id}>
+          {cash.serial_no}
+        </option>
+      )) || []
+    );
+  }, [cashRecords]);
+  // const openPdfWindow = () => {
+  //   const newWindow = window.open(`/print-cheque/${id}`, "_blank");
+  //   if (newWindow) {
+  //     newWindow.focus();
+  //   }
+  // };
+  // const combinedChequeItems = useMemo(() => {
+  //   return [...(cheque?.cheque_requisition_items || []), ...rows];
+  // }, [cheque?.cheque_requisition_items, rows]);
+
+  const allTableRows = useMemo(() => {
+    return [...(cheque?.cheque_requisition_items || []), ...rows];
+  }, [cheque?.cheque_requisition_items, rows]);
+
+  if (loading) return <LoadingSpinner />;
   if (error) return <div>{error}</div>;
-
-  if (!cheque) return <div>No cheque found.</div>;
-
-  // Calculate total amount of cheque requisition items
-  const totalAmount =
-    cheque.cheque_requisition_items?.reduce(
-      (total, item) => total + item.amount,
-      0
-    ) || 0;
-
-  const handleEditToggle = () => {
-    setIsEditing(!isEditing);
-  };
+  if (!cheque) return <NotFound />;
 
   return (
-    <div className="p-4 sm:ml-64">
-      <div className="ml-auto">
+    <div className="p-4">
+      {showSuccess && (
+        <div className="mb-4 p-3 rounded bg-green-100 text-green-800">
+          Updated successfully!
+        </div>
+      )}
+
+      <div className="flex justify-start mb-4 gap-2">
         <Link href="/erp-v2/cheque-request">
-          <button className="btn btn-info">
-            <IoMdArrowBack />
-            Back to Cheque List
-          </button>
+          <button className="btn uppercase">Back to List</button>
         </Link>
+        <button
+          className="btn uppercase"
+          onClick={() => setIsEditing((prev) => !prev)}
+        >
+          {isEditing ? "Cancel" : "Edit"}
+        </button>
       </div>
 
-      {/* Formik Form */}
-      <div className="bg-gray-300 p-4 rounded-lg shadow-md dark:bg-gray-dark dark:text-white">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-2xl font-semibold mb-4 dark:bg-gray-dark dark:text-white">
-            Cheque Details
-          </h3>
-          <div className="flex gap-4">
-            <IoMdPrint className="cursor-pointer text-lg" title="Print" />
-            <button onClick={handleEditToggle}>
-              {isEditing ? (
-                <IoMdCloseCircle
-                  className="cursor-pointer text-lg"
-                  title="Cancel Edit"
-                />
-              ) : (
-                <IoMdCreate className="cursor-pointer text-lg" title="Edit" />
-              )}
-            </button>
-            <IoMdMore className="cursor-pointer text-lg" title="More options" />
-          </div>
-        </div>
-
-        <Formik
-          initialValues={{
-            serial_no: cheque.serial_no || "",
-            // date_of_purchase: cheque.date_of_purchase || "",
-            purpose: cheque.purpose || "",
-            address: cheque.address || "",
-            payable_to: cheque.payable_to || "",
-            name_of_organization: cheque.name_of_organization || "",
-            requested_by: cheque.requested_by?.id || "",
-            date_requested: cheque.date_requested || "",
-            // status: cheque.status || "",
-            remarks: cheque.remarks || "",
-            cheque_requisition_items: cheque.cheque_requisition_items,
-          }}
-          enableReinitialize={true}
-          onSubmit={(values) => {
-            // const updatedChequeItems = rows.map((row) => ({
-            //   ...row,
-            //   cheque_number: row.cheque_number,
-            //   remarks: row.remarks,
-            //   date_of_purchase: row.date_requested,
-            // }));
-            // const updatedChequeItems = [
-            //   ...cheque.cheque_requisition_items, // Include existing items
-            //   ...rows, // Include new rows
-            // ];
+      <Formik
+        initialValues={{
+          serial_no: cheque.serial_no || "",
+          purpose: cheque.purpose || "",
+          address: cheque.address || "",
+          payable_to: cheque.payable_to || "",
+          name_of_organization: cheque.name_of_organization || "",
+          requested_by: cheque.requested_by?.id || 0,
+          date_requested: cheque.date_requested || "",
+          remarks: cheque.remarks || "",
+          cheque_requisition_items: cheque.cheque_requisition_items,
+        }}
+        enableReinitialize
+        onSubmit={async (values, { setSubmitting }) => {
+          try {
             const updatedChequeItems = [
               ...cheque.cheque_requisition_items,
               ...rows.map((row) => ({
                 ...row,
-                date_of_purchase: row.date_of_purchase || row.date_requested,
+                date_of_purchase: row.date_of_purchase,
                 cheque_number: row.cheque_number,
                 remarks: row.remarks,
-              })), // Include new rows
+              })),
             ];
-
-            // const updatedValues = {
-            //   ...values,
-            //   cheque_requisition_items: updatedChequeItems,
-            // };
-            // const updatedValues = {
-            //   ...values,
-            //   cheque_requisition_items: updatedChequeItems.map((row) => ({
-            //     ...row,
-            //     cheque_number: row.cheque_number, // Ensure cheque number is updated
-            //     remarks: row.remarks, // Ensure remarks are updated
-            //     date_of_purchase: row.date_requested, // Update date_of_purchase to date_requested
-            //   })),
-            // };
             const updatedValues = {
               ...values,
+              cheque_no: cheque.cheque_no,
               cheque_requisition_items: updatedChequeItems,
             };
-
-            updatedCheque(updatedValues);
-            console.log(updatedValues);
-          }}
-        >
+            setIsLoading(true);
+            await updatedCheque(updatedValues);
+            setShowSuccess(true);
+            setTimeout(() => {
+              setIsLoading(false);
+              window.location.href = "/erp-v2/cheque-request";
+            }, 2000);
+          } catch (err) {
+            console.error("Update error", err);
+          } finally {
+            setSubmitting(false);
+          }
+        }}
+      >
+        {({}) => (
           <Form>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Form Fields for Cheque Details */}
-              <div className="space-y-4">
-                <label className="block mb-2 text-sm font-medium text-gray-900 dark:bg-gray-dark dark:text-white">
-                  Serial#
-                </label>
+            <div className="grid grid-cols-1 sm:grid-cols-8 gap-4 mb-2">
+              <div>
+                <label className="font-bold uppercase">Requested By</label>
                 <Field
                   as="select"
-                  name="serial_no"
-                  className="bg-gray-50 border border-gray-300 text-gray-900 rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-dark dark:text-white"
-                  disabled={!isEditing} // Disable if not editing
+                  name="requested_by"
+                  disabled={!isEditing}
+                  className="bg-gray-50 dark:bg-gray-dark dark:text-white text-center text-gray-900 border border-gray-300 rounded focus:ring-primary-600 focus:border-primary-600 block w-full p-[4px] text-sm"
                 >
-                  <option value="">Select Serial No</option>
-                  {[...cheque.cheque_requisition_items, ...rows].map((item) => (
-                    <option key={item.id} value={item.serial_no}>
-                      {item.serial_no}
-                    </option>
-                  ))}
+                  {userOptions}
                 </Field>
               </div>
-
-              {/* Requested By Field */}
-              <div className="space-y-4">
-                <label className="block mb-2 text-sm font-medium text-gray-900 dark:bg-gray-dark dark:text-white">
-                  Requested By
-                </label>
-                {isEditing ? (
-                  <Field
-                    as="select"
-                    name="requested_by"
-                    className="bg-gray-50 border dark:bg-gray-dark dark:text-white border-gray-300 text-gray-900 rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5"
+              {isEditing && (
+                <div>
+                  <label className="font-bold uppercase">Cash Record</label>
+                  {/* {isEditing && ( */}
+                  <select
+                    className="bg-gray-50 dark:bg-gray-dark dark:text-white text-center text-gray-900 border border-gray-300 rounded focus:ring-primary-600 focus:border-primary-600 block w-full p-[4px] text-sm"
+                    onChange={(e) => handleAddRow(Number(e.target.value))}
                   >
-                    {isLoading ? (
-                      <option value="">Loading users...</option>
-                    ) : (
-                      data?.map((user) => (
-                        <option key={user.id} value={user.id}>
-                          {user.full_name}
-                        </option>
-                      ))
-                    )}
-                  </Field>
-                ) : (
-                  <Field
-                    type="text"
-                    id="requested_by"
-                    name="requested_by"
-                    className="bg-gray-50 border border-gray-300 dark:bg-gray-dark dark:text-white text-gray-900 rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5"
-                    value={cheque.requested_by?.full_name || ""}
-                    readOnly
-                  />
-                )}
-              </div>
-
-              {/* Input fields for Purpose, Date Requested, Organization, Payable to, Address */}
+                    <option value="">Select</option>
+                    {cashRecordOptions}
+                  </select>
+                </div>
+              )}
               {[
-                {
-                  type: "text",
-                  name: "purpose",
-                  label: "Purpose",
-                  placeholder: "Enter the purpose",
-                },
-                {
-                  type: "date",
-                  name: "date_requested",
-                  label: "Date Requested",
-                },
-                {
-                  type: "text",
-                  name: "name_of_organization",
-                  label: "Name of Organization",
-                  placeholder: "Organization",
-                },
-                {
-                  type: "text",
-                  name: "payable_to",
-                  label: "Payable To",
-                  placeholder: "Payee",
-                },
-                {
-                  type: "text",
-                  name: "address",
-                  label: "Address",
-                  placeholder: "Organization Address",
-                },
-              ].map((field) => (
-                <div key={field.name} className="space-y-4 ">
-                  <label className="block mb-2 text-sm font-medium text-gray-900 dark:bg-gray-dark dark:text-white">
-                    {field.label}
-                  </label>
+                { name: "serial_no", label: "Serial No" },
+                { name: "purpose", label: "Purpose" },
+                { name: "payable_to", label: "Payable To" },
+                { name: "name_of_organization", label: "Organization" },
+                { name: "address", label: "Address" },
+                { name: "date_requested", label: "Date", type: "date" },
+              ].map(({ name, label, type }) => (
+                <div key={name}>
+                  <label className="font-bold uppercase">{label}</label>
                   <Field
-                    type={field.type}
-                    id={field.name}
-                    name={field.name}
-                    className="bg-gray-50 border dark:bg-gray-dark dark:text-white border-gray-300 text-gray-900 rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5"
-                    placeholder={field.placeholder}
-                    readOnly={!isEditing} // Toggle read-only based on isEditing
+                    type={type || "text"}
+                    name={name}
+                    className="bg-gray-50 dark:bg-gray-dark dark:text-white text-center text-gray-900 border border-gray-300 rounded focus:ring-primary-600 focus:border-primary-600 block w-full p-[4px] text-sm"
+                    readOnly={!isEditing}
                   />
                 </div>
               ))}
 
-              {/* Discount Field */}
-              <div className="space-y-4">
-                {/* <label className="block mb-2 text-sm font-medium text-gray-900">
-                  Discount
-                </label>
-                <Field
-                  type="number"
-                  name="discount"
-                  className="bg-gray-50 border border-gray-300 text-gray-900 rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5"
-                  readOnly={!isEditing} // Disable when not in edit mode
-                /> */}
-              </div>
-
-              {/* Show the Update button only if in editing mode */}
-              {isEditing && (
-                <button
-                  type="submit"
-                  className="w-full text-white bg-info focus:ring-4 focus:outline-none focus:ring-primary-300 rounded-lg text-sm px-5 py-2.5 text-center mt-4 hover:shadow-lg transition-all duration-200 ease-in-out"
-                >
-                  Update
+              {/* {isEditing && (
+              <div className="col-span-full text-right">
+                <button type="submit" className="btn btn-primary">
+                  {isLoading ? "Updating..." : "Update"}
                 </button>
-              )}
+              </div>
+            )} */}
+              {/* </Form>
+        )}
+      </Formik> */}
             </div>
-          </Form>
-        </Formik>
-      </div>
-
-      {/* Table to display cheque items */}
-      {/* Table to display cheque items */}
-      <div className="bg-gray-200 p-4 rounded-lg shadow-md mt-6 dark:bg-gray-dark dark:text-white">
-        <table className="min-w-full table-auto border-collapse">
-          <thead>
-            <tr className="text-blue-500">
-              <th className="p-2 text-left">Serial No</th>
-              <th className="p-2 text-left">Date of Purchase</th>
-              <th className="p-2 text-left">Description</th>
-              <th className="p-2 text-left">Amount</th>
-              <th className="p-2 text-left">Cheque Number</th>
-              <th className="p-2 text-left">Remark</th>
-              {isEditing && <th className="p-2 text-left">Action</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {cheque.cheque_requisition_items?.map((item) => (
-              <tr key={item.id}>
-                <td className="p-2">{item.serial_no}</td>
-                <td className="p-2">{item.date_of_purchase}</td>
-                <td className="p-2">{item.description}</td>
-                <td className="p-2">{item.amount}</td>
-                <td className="p-2">{item.cheque_number}</td>
-                <td className="p-2">{item.remarks}</td>
-                {/* <td className="p-2">
-                  <button
-                    className="text-red-500 hover:text-red-700"
-                    onClick={() => handleRemoveRow(item.id)}
-                  >
-                    Remove
-                  </button>
-                </td> */}
-                {isEditing && ( // Conditionally render Remove button
-                  <td className="p-2">
-                    <button
-                      className="text-red-500 hover:text-red-700"
-                      onClick={() => handleRemoveRow(item.id)}
+            <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
+              <table
+                style={{ width: "100%" }}
+                className="table table-xs w-full border border-gray-200 rounded-lg shadow-lg"
+              >
+                <thead className="bg-white text-black  border-b-gray-400">
+                  <tr className="text-sm font-medium text-center uppercase">
+                    <th>Serial No</th>
+                    <th>Date</th>
+                    <th>Description</th>
+                    <th>Amount</th>
+                    <th>Cheque No</th>
+                    <th>Remarks</th>
+                    {isEditing && <th>Action</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {allTableRows.map((row, index) => (
+                    <tr
+                      key={row.id}
+                      className={`transition-colors duration-300 ease-in-out ${
+                        index % 2 === 0
+                          ? "bg-gray-50 dark:bg-gray-800"
+                          : "bg-white dark:bg-gray-900"
+                      } text-gray-800 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700`}
                     >
-                      Remove
-                    </button>
-                  </td>
-                )}
-              </tr>
-            ))}
-
-            {/* Loop through added rows */}
-            {rows.map((row) => (
-              <tr key={row.id}>
-                <td className="p-2">{row.serial_no}</td>
-                <td className="p-2">
-                  <input
-                    type="text"
-                    value={row.date_requested}
-                    onChange={(e) => {
-                      const updatedRow = {
-                        ...row,
-                        date_requested: e.target.value,
-                      };
-                      setRows((prevRows) =>
-                        prevRows.map((r) => (r.id === row.id ? updatedRow : r))
-                      );
-                    }}
-                    className="bg-gray-50 border border-gray-300 rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 transition duration-200 ease-in-out"
-                    readOnly={!isEditing}
-                  />
-                </td>
-                <td className="p-2">{row.description}</td>
-                <td className="p-2">{row.amount}</td>
-                <td className="p-2">
-                  <input
-                    type="text"
-                    value={row.cheque_number}
-                    onChange={(e) => {
-                      const updatedRow = {
-                        ...row,
-                        cheque_number: e.target.value,
-                      };
-                      setRows((prevRows) =>
-                        prevRows.map((r) => (r.id === row.id ? updatedRow : r))
-                      );
-                    }}
-                    className="bg-gray-50 border border-gray-300 rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 transition duration-200 ease-in-out"
-                    readOnly={!isEditing}
-                  />
-                </td>
-                <td className="p-2">
-                  <input
-                    type="text"
-                    value={row.remarks}
-                    onChange={(e) => {
-                      const updatedRow = { ...row, remarks: e.target.value };
-                      setRows((prevRows) =>
-                        prevRows.map((r) => (r.id === row.id ? updatedRow : r))
-                      );
-                    }}
-                    className="bg-gray-50 border border-gray-300 rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 transition duration-200 ease-in-out"
-                    readOnly={!isEditing}
-                  />
-                </td>
-                <td className="p-2">
-                  <button
-                    onClick={() => handleRemoveRow(row.id)}
-                    className="text-red-500 hover:text-red-700"
-                  >
-                    Remove
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        <div className="mt-4 flex justify-between">
-          {/* Only show the Select Cash Record dropdown if in editing mode */}
-          {isEditing && (
-            <select
-              className="bg-gray-50 border border-gray-300 text-gray-900 rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-gray-dark dark:text-white"
-              onChange={(e) => handleAddRow(Number(e.target.value))}
-            >
-              <option value="">Select Cash Record</option>
-              {isCashLoading ? (
-                <option value="">Loading cash records...</option>
-              ) : (
-                cashRecords?.map((cash: any) => (
-                  <option key={cash.id} value={cash.id}>
-                    {cash.serial_no}
-                  </option>
-                ))
-              )}
-            </select>
-          )}
-        </div>
-
-        {/* Total Display */}
-        <div className="mt-4 flex justify-end">
-          <span className="font-semibold text-lg">
-            Total: ₱{totalAmount.toFixed(2)}
-          </span>
-        </div>
-      </div>
+                      <td className="w-full border border-gray-200  text-center p-1 rounded">
+                        {row.serial_no}
+                      </td>
+                      <td className="w-full border border-gray-200  text-center p-1 rounded">
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            className="w-full border border-gray-200  text-center p-1 rounded"
+                            value={row.date_of_purchase}
+                            onChange={(e) => {
+                              const updated = {
+                                ...row,
+                                date_of_purchase: e.target.value,
+                              };
+                              setRows((prev) =>
+                                prev.map((r) => (r.id === row.id ? updated : r))
+                              );
+                            }}
+                          />
+                        ) : (
+                          row.date_of_purchase
+                        )}
+                      </td>
+                      <td className="w-full border border-gray-200  text-center p-1 rounded">
+                        {row.description}
+                      </td>
+                      <td className="w-full border border-gray-200  text-center p-1 rounded">
+                        {row.amount.toLocaleString()}
+                      </td>
+                      <td className="w-full border border-gray-200  text-center p-1 rounded">
+                        {isEditing ? (
+                          <input
+                            value={row.cheque_number}
+                            onChange={(e) => {
+                              const updated = {
+                                ...row,
+                                cheque_number: e.target.value,
+                              };
+                              setRows((prev) =>
+                                prev.map((r) => (r.id === row.id ? updated : r))
+                              );
+                            }}
+                            className="w-full border border-gray-200  text-center p-1 rounded"
+                          />
+                        ) : (
+                          row.cheque_number
+                        )}
+                      </td>
+                      <td className="w-full border border-gray-200  text-center p-1 rounded">
+                        {isEditing ? (
+                          <input
+                            value={row.remarks}
+                            onChange={(e) => {
+                              const updated = {
+                                ...row,
+                                remarks: e.target.value,
+                              };
+                              setRows((prev) =>
+                                prev.map((r) => (r.id === row.id ? updated : r))
+                              );
+                            }}
+                            className="w-full border border-gray-200  text-center p-1 rounded"
+                          />
+                        ) : (
+                          row.remarks
+                        )}
+                      </td>
+                      {isEditing && (
+                        <td>
+                          <div className="flex justify-center">
+                            <button
+                              onClick={() => handleRemoveRow(row.id)}
+                              className="text-red-600 hover:underline uppercase hover:cursor-pointer"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {isEditing && (
+              <div className="col-span-full text-right">
+                <button type="submit" className="btn uppercase mt-2">
+                  {isLoading ? "Updating..." : "Update"}
+                </button>
+              </div>
+            )}
+          </Form>
+        )}
+      </Formik>
     </div>
   );
 }

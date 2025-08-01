@@ -1,25 +1,26 @@
 /** server actions */
-import { getCookies } from "@/server/getToken";
+// import { getCookies } from "@/server/getToken";
+import { api } from "../api";
 
- interface NotedBy {
-  id: number; 
-  username: string; 
-  full_name: string; 
-  role: string; 
-  department: string;
-  contact_number: string; 
-}
+//  interface NotedBy {
+//   id: number; 
+//   username: string; 
+//   full_name: string; 
+//   role: string; 
+//   department: string;
+//   contact_number: string; 
+// }
 
-// date_noted 
+// // date_noted 
 
-interface Approved_by{
-   id: number; 
-  username: string; 
-  full_name: string; 
-  role: string; 
-  department: string;
-  contact_number: string; 
-}
+// interface Approved_by{
+//    id: number; 
+//   username: string; 
+//   full_name: string; 
+//   role: string; 
+//   department: string;
+//   contact_number: string; 
+// }
 
 // requested by
 
@@ -38,14 +39,14 @@ interface RequestedBy{
 // date_cancelled
 
 
-interface CancelledBy{
-  id: number; 
-  username: string; 
-  full_name: string; 
-  role: string; 
-  department: string;
-  contact_number: string; 
-}
+// interface CancelledBy{
+//   id: number; 
+//   username: string; 
+//   full_name: string; 
+//   role: string; 
+//   department: string;
+//   contact_number: string; 
+// }
 
 
 interface CashRequisitionItem{
@@ -60,15 +61,15 @@ interface CashRequisitionItem{
     
 }
 
-interface UserListApproved {
-    id: number;
-    username: string;
-    full_name: string;
-    role: string;
-    department: string;
-    contact_number: string;
+// interface UserListApproved {
+//     id: number;
+//     username: string;
+//     full_name: string;
+//     role: string;
+//     department: string;
+//     contact_number: string;
 
-}
+// }
 
 // export interface RequisitionCashId {
 //   id: number; 
@@ -100,43 +101,27 @@ interface UserListApproved {
 // }
 
 
-export interface RequisitionCashId{
-  id: number; 
-  noted_by: NotedBy;
-  date_noted: string | null;
-  approved_by: Approved_by;
-  date_approved: string | null;
+export interface RequisitionCashId {
+  id: number;
   requested_by: RequestedBy;
-  date_requested: string | null;
-  created_by: string;
-  date_created: string; 
-  date_cancelled: string;
-  cancelled_by: CancelledBy;
-  cash_requisition_items: CashRequisitionItem;
-
-  cheque_request_ref: string; 
-  serial_no: string; 
-  sub_total: string; 
-  total: string; 
-  vat_value: string; 
+  date_requested: string;
+  date_created: string;
+  cash_requisition_items: CashRequisitionItem[];
+  sub_total: string;
+  total: string;
+  vat_value: string;
   ewt_value: string;
-  grand_total: string; 
-  special_instructions: string; 
-  project_name: string; 
+  grand_total: string;
+  special_instructions: string;
+  project_name: string;
   delivery_address: string;
-  status: string; 
-  discount: number; 
-  vat_percentage: number; 
-  less_ewt: number; 
-//   requested_by: RequestedBy; 
-//   date_requested: string; 
-//   created_by: string; 
-//   date_created: string; 
-//   date_cancelled: string; 
-//   cancelled_by: CancelledBy; 
-//   cash_requisition_items: UserListApproved[]; 
-//   date_approved: string;
+  status: string;
+  discount: number;
+  vat_percentage: number;
+  less_ewt: number;
+  serial_no: string;
 }
+
 
 
 // export async function fetchCashRequestId(id: number): Promise<RequisitionCashId[]> {
@@ -159,19 +144,34 @@ export interface RequisitionCashId{
 // }
 
 
-export async function fetchCashRequestId(id: number): Promise<RequisitionCashId> {
-  const token = await getCookies("token");
-  const response = await fetch(
-    `http://192.168.0.249:8001/api/v1/requisitions/cash/${id}/`,
-    {
-      headers: {
-        Authorization: `Bearer ${token?.value}`,
-      },
-    }
-  );
-  if (!response.ok) {
-    throw new Error("Network response was not ok");
+export async function fetchCashRequestId(id: number | string): Promise<RequisitionCashId> {
+//   const token = await getCookies("token");
+//   const response = await fetch(
+//     `${process.env.baseUrl}/api/v1/requisitions/cash/${id}/`,
+//     {
+//       headers: {
+//         Authorization: `Bearer ${token?.value}`,
+//       },
+//     }
+//   );
+//   if (!response.ok) {
+//     throw new Error("Network response was not ok");
+//   }
+//   return response.json();
+// }
+// const token = await getCookies("token");
+
+  try {
+    const response = await api.get<RequisitionCashId>(`/api/v1/requisitions/cash/${id}/`, {
+      // headers: {
+      //   Authorization: `Bearer ${token?.value}`,
+      // },
+    });
+
+    return response.data;
+  } catch (error) {
+    console.error(`Failed to fetch cash with ID ${id}:`, error);
+    throw new Error("Failed to fetch cash details.");
   }
-  return response.json();
 }
 
